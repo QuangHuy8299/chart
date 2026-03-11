@@ -1,7 +1,13 @@
 import ReactECharts from "echarts-for-react";
+import type { mapTrendToLineSeries } from "../../utils/dashboard.utils";
+
+interface TooltipParams {
+  seriesName: string;
+  value: [number, number];
+}
 
 interface LineChartProps {
-  series: any[];
+  series: ReturnType<typeof mapTrendToLineSeries>;
 }
 
 const LineChart = ({ series }: LineChartProps) => {
@@ -17,7 +23,7 @@ const LineChart = ({ series }: LineChartProps) => {
         fontSize: 12,
       },
       padding: [8, 12],
-      formatter: (params: any) => {
+      formatter: (params: TooltipParams) => {
         const date = new Date(params.value[0]);
         const formattedDate = date.toLocaleDateString("en-US", {
           month: "short",
