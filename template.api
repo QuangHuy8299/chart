@@ -1,0 +1,134 @@
+```typescript
+import { baseApi } from "./base/baseApi";
+import type {
+  DashboardQueryParams,
+  DashboardSummary,
+  DashboardSummaryResponse,
+  IssueBreakdownData,
+  IssueBreakdownResponse,
+  ProjectReadinessData,
+  ProjectReadinessResponse,
+  ReadinessTrendData,
+  ReadinessTrendResponse,
+  ScoreDistributionData,
+  ScoreDistributionResponse,
+} from "@/types/dashboard";
+
+export const dashboardApi = baseApi.injectEndpoints({
+  endpoints: (build) => ({
+    getDashboardSummary: build.query<DashboardSummary, DashboardQueryParams>({
+      query: ({ startDate, endDate }) => ({
+        url: "/dashboard/summary",
+        params: { startDate, endDate },
+      }),
+      transformResponse: (res: DashboardSummaryResponse) => res.data,
+      providesTags: (
+        _result,
+        _error,
+        { organizationId, startDate, endDate },
+      ) => [
+        {
+          type: "Dashboard",
+          id: `SUMMARY-${organizationId}-${startDate}-${endDate}`,
+        },
+      ],
+    }),
+
+    getReadinessTrend: build.query<ReadinessTrendData, DashboardQueryParams>({
+      query: ({ startDate, endDate }) => ({
+        url: "/dashboard/readiness-trend",
+        params: { startDate, endDate },
+      }),
+      transformResponse: (res: ReadinessTrendResponse) => res.data,
+      providesTags: (
+        _result,
+        _error,
+        { organizationId, startDate, endDate },
+      ) => [
+        {
+          type: "Dashboard",
+          id: `TREND-${organizationId}-${startDate}-${endDate}`,
+        },
+      ],
+    }),
+
+    getProjectReadiness: build.query
+      ProjectReadinessData,
+      DashboardQueryParams
+    >({
+      query: ({ startDate, endDate }) => ({
+        url: "/dashboard/project-readiness",
+        params: { startDate, endDate },
+      }),
+      transformResponse: (res: ProjectReadinessResponse) => res.data,
+      providesTags: (
+        _result,
+        _error,
+        { organizationId, startDate, endDate },
+      ) => [
+        {
+          type: "Dashboard",
+          id: `TREND-${organizationId}-${startDate}-${endDate}`,
+        },
+      ],
+    }),
+
+    getScoreDistribution: build.query
+      ScoreDistributionData,
+      DashboardQueryParams
+    >({
+      query: ({ startDate, endDate }) => ({
+        url: "/dashboard/score-distribution",
+        params: { startDate, endDate },
+      }),
+      transformResponse: (res: ScoreDistributionResponse) => res.data,
+      providesTags: (
+        _result,
+        _error,
+        { organizationId, startDate, endDate },
+      ) => [
+        {
+          type: "Dashboard",
+          id: `SCORE-DIST-${organizationId}-${startDate}-${endDate}`,
+        },
+      ],
+    }),
+
+    getIssueBreakdown: build.query<IssueBreakdownData, DashboardQueryParams>({
+      query: ({ startDate, endDate }) => ({
+        url: "/dashboard/issue-breakdown",
+        params: { startDate, endDate },
+      }),
+      transformResponse: (res: IssueBreakdownResponse) => res.data,
+      providesTags: (
+        _result,
+        _error,
+        { organizationId, startDate, endDate },
+      ) => [
+        {
+          type: "Dashboard",
+          id: `ISSUE-${organizationId}-${startDate}-${endDate}`,
+        },
+      ],
+    }),
+
+    exportDashboard: build.query<Blob, DashboardQueryParams>({
+      query: ({ startDate, endDate }) => ({
+        url: "/dashboard/export",
+        params: { startDate, endDate },
+        responseHandler: (response) => response.blob(),
+      }),
+    }),
+  }),
+});
+
+export const {
+  useGetDashboardSummaryQuery,
+  useGetReadinessTrendQuery,
+  useGetProjectReadinessQuery,
+  useGetScoreDistributionQuery,
+  useGetIssueBreakdownQuery,
+  useLazyExportDashboardQuery,
+} = dashboardApi;
+
+```

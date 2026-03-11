@@ -1,0 +1,315 @@
+import { useMemo } from "react";
+import ReactECharts from "echarts-for-react";
+import type {
+  EChartsOption,
+  SeriesOption,
+  TooltipComponentOption,
+} from "echarts";
+
+export interface LineChartSeries {
+  name: string;
+  data: number[];
+  color: string;
+  rawData?: { date: string; value: number }[];
+}
+
+interface LineChartProps<T = unknown> {
+  series: LineChartSeries[];
+  xAxisData: string[];
+  height?: string;
+  yAxisMin?: number;
+  yAxisMax?: number;
+  yAxisInterval?: number;
+  showLegend?: boolean;
+  showTooltip?: boolean;
+  smooth?: boolean;
+  className?: string;
+  onChange?: (params: T) => void;
+  timeMode?: boolean;
+}
+
+const MONTH_ABBR = [
+  "Jan",
+  "Feb",
+  "Mar",
+  "Apr",
+  "May",
+  "Jun",
+  "Jul",
+  "Aug",
+  "Sep",
+  "Oct",
+  "Nov",
+  "Dec",
+];
+
+const LineChart = ({
+  series,
+  xAxisData,
+  height = "300px",
+  yAxisMin = 0,
+  yAxisMax = 100,
+  yAxisInterval = 25,
+  showLegend = false,
+  showTooltip = true,
+  smooth = true,
+  className,
+  onChange,
+  timeMode = false,
+}: LineChartProps) => {
+  const option: EChartsOption = useMemo(() => {
+    if (!timeMode) {
+      const opt: EChartsOption = {
+        tooltip: showTooltip
+          ? {
+              trigger: "axis",
+              backgroundColor: "rgba(255,255,255,0.95)",
+              borderColor: "#E1E5E7",
+              borderWidth: 1,
+              textStyle: { color: "#303C42", fontSize: 12 },
+              padding: [8, 12],
+            }
+          : undefined,
+        legend: {
+          show: showLegend,
+          bottom: 0,
+          textStyle: {
+            color: "#8A9BA8",
+            fontSize: 12,
+            fontFamily: "Plus Jakarta Sans",
+          },
+        },
+        grid: {
+          left: "40",
+          right: "10",
+          top: "20",
+          bottom: showLegend ? "60" : "40",
+          containLabel: false,
+        },
+        xAxis: {
+          type: "category",
+          data: xAxisData,
+          boundaryGap: false,
+          axisLine: { lineStyle: { color: "#E1E5E7" } },
+          axisTick: { show: false },
+          axisLabel: {
+            color: "#8A9BA8",
+            fontSize: 12,
+            fontFamily: "Plus Jakarta Sans",
+          },
+        },
+        yAxis: {
+          type: "value",
+          min: yAxisMin,
+          max: yAxisMax,
+          interval: yAxisInterval,
+          splitLine: { lineStyle: { color: "#E1E5E7" } },
+          axisLabel: {
+            color: "#8A9BA8",
+            fontSize: 12,
+            fontFamily: "Plus Jakarta Sans",
+          },
+        },
+        series: series.map<SeriesOption>((s) => ({
+          name: s.name,
+          type: "line",
+          smooth,
+          data: s.data,
+          lineStyle: { width: 2, color: s.color },
+          itemStyle: { color: s.color },
+          emphasis: { focus: "series" },
+          symbol: "circle",
+          symbolSize: 6,
+          showSymbol: false,
+        })),
+      };
+      return opt;
+    }
+
+    const echartsSeriesArr: SeriesOption[] = [];
+
+    series.forEach((s) => {
+      const dailyByMonth: Record<string, { ts: number; value: number }[]> = {};
+      s.rawData?.forEach(({ date, value }) => {
+        const d = new Date(date);
+        const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
+        if (!dailyByMonth[key]) dailyByMonth[key] = [];
+        dailyByMonth[key].push({ ts: d.getTime(), value });
+      });
+
+      const allDates = s.rawData?.map((d) => new Date(d.date)) ?? [];
+      const minYear = allDates.length
+        ? Math.min(...allDates.map((d) => d.getFullYear()))
+        : new Date().getFullYear();
+
+      const lineData: [number, number][] = [];
+      const scatterData: { ts: number; value: number }[] = [];
+
+      xAxisData.forEach((monthLabel, idx) => {
+        const mIdx = MONTH_ABBR.indexOf(monthLabel);
+        let canonicalTs: number | null = null;
+        let extras: { ts: number; value: number }[] = [];
+
+        Object.entries(dailyByMonth).forEach(([key, points]) => {
+          const [, mo] = key.split("-").map(Number);
+          if (mo - 1 === mIdx) {
+            const sorted = [...points].sort((a, b) => a.ts - b.ts);
+            canonicalTs = sorted[sorted.length - 1].ts;
+            extras = sorted.slice(0, -1);
+          }
+        });
+
+        if (canonicalTs === null) {
+          canonicalTs = new Date(minYear, mIdx, 1).getTime();
+        }
+
+        lineData.push([canonicalTs, s.data[idx]]);
+        extras.forEach(({ ts, value }) => scatterData.push({ ts, value }));
+      });
+      echartsSeriesArr.push({
+        name: s.name,
+        type: "line",
+        smooth,
+        data: lineData,
+        lineStyle: { width: 2, color: s.color },
+        itemStyle: { color: s.color },
+        symbol: "circle",
+        symbolSize: 6,
+        showSymbol: false,
+        emphasis: { focus: "series" },
+        z: 2,
+      });
+
+      if (scatterData.length > 0) {
+        echartsSeriesArr.push({
+          name: `${s.name}__daily`,
+          type: "scatter",
+          data: scatterData.map(({ ts, value }) => [ts, value]),
+          itemStyle: { color: s.color, opacity: 0.6 },
+          symbolSize: 5,
+          z: 3,
+          tooltip: { show: true },
+        });
+      }
+    });
+
+    const tooltipOpt: TooltipComponentOption | undefined = showTooltip
+      ? {
+          trigger: "axis",
+          backgroundColor: "rgba(255,255,255,0.95)",
+          borderColor: "#E1E5E7",
+          borderWidth: 1,
+          textStyle: { color: "#303C42", fontSize: 12 },
+          padding: [8, 12],
+          formatter: (params) => {
+            if (!Array.isArray(params) || params.length === 0) return "";
+            const ts: number = (params[0].value as [number, number])[0];
+            const d = new Date(ts);
+            const dateStr = d.toLocaleDateString("en-US", {
+              month: "short",
+              day: "numeric",
+              year: "numeric",
+            });
+            const lines = params
+              .filter((p) => !String(p.seriesName).endsWith("__daily"))
+              .map((p) => {
+                const val = Array.isArray(p.value) ? p.value[1] : p.value;
+                return `<div style="display:flex;justify-content:space-between;gap:16px">
+                  <span>${p.marker}${p.seriesName}</span>
+                  <span style="font-weight:600">${val}</span>
+                </div>`;
+              });
+            const dailyLines = params
+              .filter((p) => String(p.seriesName).endsWith("__daily"))
+              .map((p) => {
+                const val = Array.isArray(p.value) ? p.value[1] : p.value;
+                const baseName = String(p.seriesName).replace("__daily", "");
+                return `<div style="display:flex;justify-content:space-between;gap:16px;opacity:0.7">
+                  <span>${p.marker}${baseName} (daily)</span>
+                  <span style="font-weight:600">${val}</span>
+                </div>`;
+              });
+            return `<div style="font-size:11px;color:#8A9BA8;margin-bottom:4px">${dateStr}</div>${[...lines, ...dailyLines].join("")}`;
+          },
+        }
+      : undefined;
+
+    const opt: EChartsOption = {
+      tooltip: tooltipOpt,
+      legend: {
+        show: showLegend,
+        bottom: 0,
+        data: series.map((s) => s.name),
+        textStyle: {
+          color: "#8A9BA8",
+          fontSize: 12,
+          fontFamily: "Plus Jakarta Sans",
+        },
+      },
+      grid: {
+        left: "40",
+        right: "10",
+        top: "20",
+        bottom: showLegend ? "60" : "40",
+        containLabel: false,
+      },
+      xAxis: {
+        type: "time",
+        boundaryGap: ["0%", "0%"],
+        axisLine: { lineStyle: { color: "#E1E5E7" } },
+        axisTick: { show: false },
+        axisLabel: {
+          color: "#8A9BA8",
+          fontSize: 12,
+          fontFamily: "Plus Jakarta Sans",
+          formatter: (val: number) => {
+            const d = new Date(val);
+            return MONTH_ABBR[d.getMonth()];
+          },
+        },
+        minInterval: 3600 * 24 * 28 * 1000,
+      },
+      yAxis: {
+        type: "value",
+        min: yAxisMin,
+        max: yAxisMax,
+        interval: yAxisInterval,
+        splitLine: { lineStyle: { color: "#E1E5E7" } },
+        axisLabel: {
+          color: "#8A9BA8",
+          fontSize: 12,
+          fontFamily: "Plus Jakarta Sans",
+        },
+      },
+      series: echartsSeriesArr,
+    };
+    return opt;
+  }, [
+    series,
+    xAxisData,
+    yAxisMin,
+    yAxisMax,
+    yAxisInterval,
+    showLegend,
+    showTooltip,
+    smooth,
+    timeMode,
+  ]);
+
+  const handleChartEvents = onChange ? { click: onChange } : undefined;
+
+  return (
+    <ReactECharts
+      option={option}
+      style={{ height, width: "100%" }}
+      opts={{ renderer: "svg" }}
+      onEvents={handleChartEvents}
+      className={className}
+      notMerge={true}
+      lazyUpdate={true}
+      theme="light"
+    />
+  );
+};
+
+export default LineChart

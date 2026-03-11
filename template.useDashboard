@@ -1,0 +1,109 @@
+```typescript
+import {
+  useGetDashboardSummaryQuery,
+  useGetReadinessTrendQuery,
+  useGetScoreDistributionQuery,
+  useGetIssueBreakdownQuery,
+  useLazyExportDashboardQuery,
+  useGetProjectReadinessQuery,
+} from "@/services/dashboard.api";
+import type { DashboardDateRangeParams } from "@/types/dashboard";
+import {
+  resetDateRange,
+  setDateRange,
+  setEndDate,
+  setStartDate,
+} from "@/features/dashboard/dashboard.slice";
+import { useAppDispatch, useAppSelector } from "@/store/hook";
+import { selectDateRange } from "@/features/dashboard/dashboard.selectors";
+
+interface UseDashboardOptions {
+  organizationId: string | null | undefined;
+  skip?: boolean;
+}
+
+export function useDashboard({
+  organizationId,
+  skip = false,
+}: UseDashboardOptions) {
+  const dispatch = useAppDispatch();
+  const dateRange = useAppSelector(selectDateRange);
+
+  const shouldSkip = skip || !organizationId;
+  const params = { organizationId: organizationId ?? "", ...dateRange };
+
+  const summaryQuery = useGetDashboardSummaryQuery(params, {
+    skip: shouldSkip,
+  });
+  const trendQuery = useGetReadinessTrendQuery(params, { skip: shouldSkip });
+  const distributionQuery = useGetScoreDistributionQuery(params, {
+    skip: shouldSkip,
+  });
+  const issueBreakdownQuery = useGetIssueBreakdownQuery(params, {
+    skip: shouldSkip,
+  });
+  const projectReadinessQuery = useGetProjectReadinessQuery(params, {
+    skip: shouldSkip,
+  });
+
+  const [triggerExport, { isFetching: isExporting }] =
+    useLazyExportDashboardQuery();
+
+  const handleExport = async () => {
+    try {
+      const blob = await triggerExport(params).unwrap();
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `dashboard-export-${dateRange.startDate}_${dateRange.endDate}.xlsx`;
+      a.click();
+      URL.revokeObjectURL(url);
+    } catch (error) {
+      console.error("Export failed:", error);
+    }
+  };
+
+  const isLoading = [
+    summaryQuery,
+    trendQuery,
+    distributionQuery,
+    issueBreakdownQuery,
+  ].some((q) => q.isLoading);
+
+  const isFetching = [
+    summaryQuery,
+    trendQuery,
+    distributionQuery,
+    issueBreakdownQuery,
+  ].some((q) => q.isFetching);
+
+  return {
+    summary: summaryQuery.data,
+    trend: trendQuery.data,
+    distribution: distributionQuery.data,
+    issueBreakdown: issueBreakdownQuery.data,
+    projectReadiness: projectReadinessQuery.data,
+    isLoading,
+    isFetching,
+    isExporting,
+
+    queries: {
+      summaryQuery,
+      trendQuery,
+      distributionQuery,
+      issueBreakdownQuery,
+      projectReadinessQuery,
+    },
+
+    dateRange,
+    setDateRange: (range: DashboardDateRangeParams) =>
+      dispatch(setDateRange(range)),
+    setStartDate: (date: string) => dispatch(setStartDate(date)),
+    setEndDate: (date: string) => dispatch(setEndDate(date)),
+    resetDateRange: () => dispatch(resetDateRange()),
+
+    handleExport,
+  };
+}
+
+```

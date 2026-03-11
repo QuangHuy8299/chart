@@ -1,0 +1,120 @@
+```typescript
+import { createSelector } from "@reduxjs/toolkit";
+import type { RootState } from "@/store";
+import type { DashboardQueryParams } from "@/types/dashboard";
+import { dashboardApi } from "@/services/dashboard.api";
+
+export const selectDateRange = (state: RootState) => state.dashboard.dateRange;
+
+export const selectStartDate = (state: RootState) =>
+  state.dashboard.dateRange.startDate;
+
+export const selectEndDate = (state: RootState) =>
+  state.dashboard.dateRange.endDate;
+
+export const selectDashboardQueryParams = (organizationId: string) =>
+  createSelector(
+    selectDateRange,
+    (dateRange): DashboardQueryParams => ({
+      organizationId,
+      ...dateRange,
+    }),
+  );
+
+export const selectDashboardSummary = (params: DashboardQueryParams) =>
+  dashboardApi.endpoints.getDashboardSummary.select(params);
+
+export const selectReadinessTrend = (params: DashboardQueryParams) =>
+  dashboardApi.endpoints.getReadinessTrend.select(params);
+
+export const selectScoreDistribution = (params: DashboardQueryParams) =>
+  dashboardApi.endpoints.getScoreDistribution.select(params);
+
+export const selectIssueBreakdown = (params: DashboardQueryParams) =>
+  dashboardApi.endpoints.getIssueBreakdown.select(params);
+
+export const selectIsDashboardLoading = (params: DashboardQueryParams) =>
+  createSelector(
+    selectDashboardSummary(params),
+    selectReadinessTrend(params),
+    selectScoreDistribution(params),
+    selectIssueBreakdown(params),
+    (summary, trend, dist, issue) =>
+      [summary, trend, dist, issue].some((q) => q.isLoading),
+  );
+
+export const selectHasDashboardError = (params: DashboardQueryParams) =>
+  createSelector(
+    selectDashboardSummary(params),
+    selectReadinessTrend(params),
+    selectScoreDistribution(params),
+    selectIssueBreakdown(params),
+    (summary, trend, dist, issue) =>
+      [summary, trend, dist, issue].some((q) => q.isError),
+  );
+
+export const selectDetectedIssuesDelta = (params: DashboardQueryParams) =>
+  createSelector(selectDashboardSummary(params), (summary) => {
+    const data = summary.data;
+    if (!data) return null;
+    const { now, lastPeriod } = data.detectedIssues;
+    return {
+      delta: now - lastPeriod,
+      percentChange:
+        lastPeriod === 0 ? null : ((now - lastPeriod) / lastPeriod) * 100,
+    };
+  });
+
+```
+
+
+```typescript
+import { createSlice, type PayloadAction } from "@reduxjs/toolkit";
+import type { DashboardDateRangeParams } from "@/types/dashboard";
+
+const defaultDateRange = (): DashboardDateRangeParams => {
+  const today = new Date();
+  const formattedDate = today.toISOString().split("T")[0];
+  return { startDate: formattedDate, endDate: formattedDate };
+};
+
+export interface DashboardState {
+  dateRange: DashboardDateRangeParams;
+}
+
+const initialState: DashboardState = {
+  dateRange: defaultDateRange(),
+};
+
+export const dashboardSlice = createSlice({
+  name: "dashboard",
+  initialState,
+  reducers: {
+    setDateRange(state, action: PayloadAction<DashboardDateRangeParams>) {
+      const { startDate, endDate } = action.payload;
+      if (startDate > endDate) return;
+      state.dateRange = action.payload;
+    },
+
+    setStartDate(state, action: PayloadAction<string>) {
+      if (action.payload > state.dateRange.endDate) return;
+      state.dateRange.startDate = action.payload;
+    },
+
+    setEndDate(state, action: PayloadAction<string>) {
+      if (action.payload < state.dateRange.startDate) return;
+      state.dateRange.endDate = action.payload;
+    },
+
+    resetDateRange(state) {
+      state.dateRange = defaultDateRange();
+    },
+  },
+});
+
+export const { setDateRange, setStartDate, setEndDate, resetDateRange } =
+  dashboardSlice.actions;
+
+export default dashboardSlice.reducer;
+
+```

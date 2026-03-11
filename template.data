@@ -1,0 +1,85 @@
+{
+    "statusCode": 200,
+    "data": {
+        "lines": [
+            {
+                "projectId": "6f505881-ecb1-4ff7-84f0-d84a83a24b90",
+                "projectName": "E-Commerce Platform",
+                "dataPoints": [
+                    {
+                        "date": "2026-02-05T07:28:41.468Z",
+                        "score": 83
+                    },
+                    {
+                        "date": "2026-02-19T07:28:41.468Z",
+                        "score": 86
+                    }
+                ]
+            },
+            {
+                "projectId": "952691ba-d2f7-4254-b420-04f6e097d62f",
+                "projectName": "Marketing Website",
+                "dataPoints": [
+                    {
+                        "date": "2026-02-05T07:28:41.591Z",
+                        "score": 85
+                    },
+                    {
+                        "date": "2026-02-19T07:28:41.591Z",
+                        "score": 88
+                    }
+                ]
+            },
+            {
+                "projectId": "70c68453-1ac0-486b-8cc4-0c48113e4bb5",
+                "projectName": "Company Blog",
+                "dataPoints": [
+                    {
+                        "date": "2026-02-05T07:28:41.663Z",
+                        "score": 87
+                    },
+                    {
+                        "date": "2026-02-19T07:28:41.663Z",
+                        "score": 90
+                    }
+                ]
+            },
+            {
+                "projectId": "5ae21282-e10a-4335-b1bb-9fc7b06773e7",
+                "projectName": "test v1",
+                "dataPoints": []
+            },
+            {
+                "projectId": "c3326eef-c859-42f6-a11a-899da4589de8",
+                "projectName": "test v2",
+                "dataPoints": []
+            },
+            {
+                "projectId": "e666cc35-6976-4b1a-a02c-e6cf8845f7ad",
+                "projectName": "A",
+                "dataPoints": []
+            },
+            {
+                "projectId": "213720ba-2c04-4cd8-b6c9-ab742f1fa4f5",
+                "projectName": "10032026 v2",
+                "dataPoints": []
+            },
+            {
+                "projectId": "40bee321-458d-4583-8ee8-487189fe8b24",
+                "projectName": "5000URLs",
+                "dataPoints": []
+            },
+            {
+                "projectId": "541a85db-eaab-490b-a7a3-430892dccab3",
+                "projectName": "Test v3",
+                "dataPoints": []
+            },
+            {
+                "projectId": "4fcf8947-09ff-4704-9a7e-e73ed95be223",
+                "projectName": "new 11032026 v1",
+                "dataPoints": []
+            }
+        ]
+    }
+}
+/api/v1/dashboard/readiness-trend?startDate=2026-02-01&endDate=2026-02-28

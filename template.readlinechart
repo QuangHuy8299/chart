@@ -1,0 +1,120 @@
+import { useState } from "react";
+import {
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle,
+  CardDescription,
+} from "@/components/ui/card";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import LineChart from "@/components/dashboard/LineChart";
+import NoRecordsPlaceholder from "@/components/dashboard/NoRecordsPlaceholder";
+import ChartLineIcon from "@/assets/icons/Interface/Chart_Line.svg?react";
+import type { ReadinessTrendData } from "@/types/dashboard";
+import {
+  CHART_COLORS,
+  mapTrendToLineSeries,
+  mapTrendToXAxis,
+} from "@/utils/dashboard.utils";
+
+interface ReadinessTrendCardProps {
+  data: ReadinessTrendData | undefined;
+  isFetching: boolean;
+}
+
+export const ReadinessTrendCard = ({
+  data,
+  isFetching,
+}: ReadinessTrendCardProps) => {
+  const [selectedProjectId, setSelectedProjectId] = useState<string>("all");
+
+  const lines = data?.lines ?? [];
+  const series = mapTrendToLineSeries(lines, selectedProjectId);
+  const xAxisData = mapTrendToXAxis(lines);
+
+  const hasData = lines.some((l) => l.dataPoints.length > 0);
+
+  const legendItems = lines
+    .map((l, i) => ({
+      name: l.projectName,
+      color: CHART_COLORS[i % CHART_COLORS.length],
+      projectId: l.projectId,
+    }))
+    .filter(
+      (item) =>
+        selectedProjectId === "all" || item.projectId === selectedProjectId,
+    );
+
+  return (
+    <Card className="shadow-[0px_4px_30.8px_0px_rgba(48,60,66,0.05)] border-none p-4">
+      <CardHeader className="px-0">
+        <div className="flex items-start justify-between">
+          <div className="flex flex-col gap-1">
+            <div className="flex gap-3 items-center">
+              <div className="bg-secondary-50 p-1 rounded-md text-secondary-500">
+                <ChartLineIcon className="size-4" />
+              </div>
+              <CardTitle className="text-xl font-semibold text-primary-500">
+                Readiness Score Trend
+              </CardTitle>
+            </div>
+            <CardDescription className="text-xs text-primary-400 max-w-63">
+              Track your visibility improvement over time
+            </CardDescription>
+          </div>
+
+          <Select
+            value={selectedProjectId}
+            onValueChange={setSelectedProjectId}
+          >
+            <SelectTrigger className="w-48">
+              <SelectValue placeholder="Select project" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">All projects</SelectItem>
+              {lines.map((l) => (
+                <SelectItem key={l.projectId} value={l.projectId}>
+                  {l.projectName}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+      </CardHeader>
+
+      <CardContent
+        className={`transition-opacity duration-200 ${isFetching ? "opacity-50" : ""}`}
+      >
+        {!hasData ? (
+          <NoRecordsPlaceholder />
+        ) : (
+          <div className="flex gap-6">
+            <div className="flex-1">
+              <LineChart series={series} xAxisData={xAxisData} />
+            </div>
+
+            <div className="flex flex-col gap-3 justify-center">
+              {legendItems.map((item) => (
+                <div key={item.name} className="flex items-center gap-2">
+                  <div
+                    className="h-0.5 w-6 shrink-0"
+                    style={{ backgroundColor: item.color }}
+                  />
+                  <span className="text-xs text-primary-500 whitespace-nowrap">
+                    {item.name}
+                  </span>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+      </CardContent>
+    </Card>
+  );
+};

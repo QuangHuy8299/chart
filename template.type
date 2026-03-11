@@ -1,0 +1,137 @@
+```typescript
+import type { ComparisonLabel } from "./report";
+
+export interface DashboardDateRangeParams {
+  startDate: string;
+  endDate: string;
+}
+
+export type DashboardQueryParams = DashboardDateRangeParams & {
+  organizationId: string;
+};
+
+export interface PeriodMetric {
+  now: number;
+  lastPeriod: number;
+}
+
+export interface DashboardSummary {
+  totalUrlsCrawled: PeriodMetric;
+  detectedIssues: PeriodMetric;
+  avgReadinessScore: PeriodMetric;
+  lastScan: string | null;
+}
+
+export interface DashboardSummaryResponse {
+  statusCode: number;
+  data: DashboardSummary;
+}
+
+export interface ReadinessTrendDataPoint {
+  date: string;
+  score: number;
+}
+
+export interface ReadinessTrendLine {
+  projectId: string;
+  projectName: string;
+  dataPoints: ReadinessTrendDataPoint[];
+}
+
+export interface ReadinessTrendData {
+  lines: ReadinessTrendLine[];
+}
+
+export interface ReadinessTrendResponse {
+  statusCode: number;
+  data: ReadinessTrendData;
+}
+
+export interface ProjectReadinessItem {
+  projectId: string;
+  projectName: string;
+  readinessScoreNow: number;
+  readinessScoreOld: number;
+  totalUrls: number;
+  pageCoverage: number;
+  lastScanDate: string | null;
+}
+
+export interface ProjectReadinessList {
+  projects: ProjectReadinessItem[];
+  totalProjects: number;
+}
+
+export interface ProjectReadinessResponse {
+  statusCode: number;
+  data: ProjectReadinessList;
+}
+
+export type ScoreCategory = "excellent" | "good" | "needs-work";
+
+export interface ScoreDistributionItem {
+  category: ScoreCategory;
+  label: string;
+  count: number;
+  percentage: number;
+}
+
+export interface ScoreDistributionData {
+  distribution: ScoreDistributionItem[];
+  totalProjects: number;
+}
+
+export interface ScoreDistributionResponse {
+  statusCode: number;
+  data: ScoreDistributionData;
+}
+
+export interface ProjectReadinessData {
+  projects: ProjectReadinessItem[];
+  totalProjects: number;
+}
+
+export interface ProjectReadinessResponse {
+  statusCode: number;
+  data: ProjectReadinessData;
+}
+
+export interface DashboardMetric {
+  title: string;
+  value: string | number;
+  change?: {
+    value: number;
+    label?: string | ComparisonLabel;
+  };
+  variant?: "orange" | "default";
+}
+
+export interface QuickAction {
+  title: string;
+  description: string;
+  onClick?: () => void;
+}
+
+export interface ActivityItem {
+  timestamp: string;
+  badge: string;
+  badgeVariant: "default" | "warning" | "info" | "error";
+  path: string;
+}
+
+export interface IssueBreakdownItem {
+  issueType: string;
+  count: number;
+}
+
+export interface IssueBreakdownData {
+  breakdown: IssueBreakdownItem[];
+  totalIssues: number;
+}
+
+export interface IssueBreakdownResponse {
+  statusCode: number;
+  data: IssueBreakdownData;
+}
+
+```
